@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mars Jarvis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#060910">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jarvis">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+:root{--bg:#060910;--glass:rgba(22,30,48,.55);--line:rgba(120,190,255,.16);--tx:#dbe7f5;--mu:#7f93ad;--ac:#ff7a45;--cy:#4ee1ff;--ok:#5dffa8;--bad:#ff4d6a;--r:14px}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Rajdhani,system-ui,sans-serif;font-size:17px;color:var(--tx);background:radial-gradient(ellipse at 20% 0,#14213a 0,transparent 55%),radial-gradient(ellipse at 90% 100%,#2a1208 0,transparent 50%),var(--bg);display:flex;overflow:hidden}
+nav{width:200px;padding:20px 12px;display:flex;flex-direction:column;gap:6px;border-right:1px solid var(--line);background:rgba(8,12,22,.6);backdrop-filter:blur(14px)}
+.logo{font-weight:700;font-size:22px;letter-spacing:.14em;padding:4px 10px 18px;color:var(--ac)}
+.logo small{display:block;color:var(--mu);font-size:12px;letter-spacing:.2em;font-weight:500}
+nav button{all:unset;cursor:pointer;padding:10px 14px;border-radius:10px;color:var(--mu);font-weight:600;border:1px solid transparent;transition:.15s}
+nav button:hover{color:var(--tx)}
+nav button.on{color:var(--tx);background:var(--glass);border-color:var(--line);box-shadow:inset 3px 0 var(--ac)}
+nav .sp{flex:1}
+main{flex:1;overflow:auto;padding:24px 28px 40px}
+h2{font-size:26px;font-weight:700;letter-spacing:.06em;margin-bottom:16px}
+h3{font-size:15px;color:var(--mu);font-weight:600;letter-spacing:.08em;margin-bottom:10px}
+section{display:none;max-width:1000px;margin:auto}
+section.on{display:block}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:18px;backdrop-filter:blur(16px);margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+input,textarea,select{width:100%;font:inherit;color:var(--tx);background:rgba(5,8,16,.6);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+.btn{font:inherit;font-weight:600;cursor:pointer;color:var(--tx);background:rgba(78,225,255,.1);border:1px solid var(--cy);border-radius:10px;padding:8px 16px}
+.btn:hover{background:rgba(78,225,255,.22)}
+.btn.pri{background:var(--ac);border-color:var(--ac);color:#1a0900}
+.btn.sm{padding:3px 10px;font-size:14px}.btn.del{border-color:var(--bad);background:none;color:var(--bad)}
+.btn.on{background:var(--ok);border-color:var(--ok);color:#00200f}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>input,.row>select{flex:1;min-width:140px;width:auto}
+.item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}.item>div{flex:1;white-space:pre-wrap;word-break:break-word}
+.item.done>div{text-decoration:line-through;color:var(--mu)}
+.tag{font-size:13px;padding:1px 8px;border-radius:20px;border:1px solid}
+.high{color:var(--bad)}.medium{color:var(--ac)}.low{color:var(--cy)}
+.empty{color:var(--mu)}
+.msg{padding:10px 0;border-top:1px solid var(--line);white-space:pre-wrap;word-break:break-word}.msg:first-child{border:0}.msg.u{color:var(--cy)}
+.stat{font-size:40px;font-weight:700;color:var(--cy)}
+.hud{position:relative;width:170px;height:170px;margin:6px auto 14px}
+.hud i{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--ac);border-bottom-color:var(--ac);animation:sp 9s linear infinite}
+.hud i:nth-child(2){inset:16px;border-top-color:var(--cy);border-bottom-color:var(--cy);animation-duration:6s;animation-direction:reverse}
+.hud i:nth-child(3){inset:34px;border:2px dashed var(--line);animation-duration:14s}
+.hud b{position:absolute;inset:58px;border-radius:50%;background:radial-gradient(var(--cy),#0a3d4d 70%);box-shadow:0 0 30px var(--cy);transition:.3s}
+.hud.live b{background:radial-gradient(#fff,var(--ac) 65%);box-shadow:0 0 44px var(--ac)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.log{max-height:300px;overflow:auto}
+.log p{padding:5px 0;border-top:1px solid var(--line)}.log p:first-child{border:0}
+.me{color:var(--cy)}.jv{color:var(--ac)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mu);margin-right:6px}
+.dot.ok{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+#toast{position:fixed;bottom:20px;right:20px;background:var(--glass);border:1px solid var(--ac);border-radius:10px;padding:10px 16px;backdrop-filter:blur(14px);opacity:0;transition:.25s;pointer-events:none}
+#toast.show{opacity:1}
+@media(max-width:720px){body{flex-direction:column-reverse}nav{width:100%;flex-direction:row;padding:6px;border:0;border-top:1px solid var(--line);overflow-x:auto}.logo,nav .sp{display:none}nav button{flex:1;text-align:center;padding:10px 8px;white-space:nowrap}nav button.on{box-shadow:inset 0 -3px var(--ac)}main{padding:16px 14px 24px}}
+@media(prefers-reduced-motion:reduce){.hud i{animation:none}}
+</style>
+</head>
+<body>
+<nav id="nav">
+  <div class="logo">MARS JARVIS<small>PHASE 1</small></div>
+  <button data-s="home" class="on">Home</button><button data-s="memory">Memory</button><button data-s="notes">Notes</button><button data-s="tasks">Tasks</button><button data-s="chat">Chat</button><button data-s="voice">Voice console</button><button data-s="settings">Settings</button>
+  <div class="sp"></div>
+  <div class="empty" style="padding:8px 14px;font-size:14px"><span class="dot" id="sdot"></span><span id="stxt">Signed out</span></div>
+</nav>
+<main>
+<section id="home" class="on">
+  <h2>Good to see you</h2>
+  <div class="grid">
+    <div class="card"><div class="hud" id="hud1"><i></i><i></i><i></i><b></b></div><div class="row" style="justify-content:center"><button class="btn pri" id="signin">Connect Google Drive</button></div></div>
+    <div class="card"><h3>Notes</h3><div class="stat" id="nN">0</div><h3 style="margin-top:14px">Open tasks</h3><div class="stat" id="nT">0</div></div>
+    <div class="card"><h3>Try saying</h3><p class="empty">"Jarvis, note blockchain idea"<br>"Jarvis, add task buy milk high priority"<br>"Jarvis, show tasks"</p></div>
+  </div>
+</section>
+
+<section id="memory">
+  <h2>Memory</h2>
+  <div class="card"><h3>Drive file: jarvis_data.json</h3>
+    <p id="mstat" class="empty">Not connected.</p>
+    <div class="row" style="margin-top:12px"><button class="btn" id="mload">Load memory</button><button class="btn" id="msave">Save memory</button></div></div>
+  <div class="card"><h3>Edit a memory entry</h3>
+    <div class="row"><select id="mcol"><option>notes</option><option>tasks</option><option>research</option><option>conversations</option></select><select id="mid"></select></div>
+    <textarea id="mjson" style="margin-top:10px;font-family:monospace;font-size:14px" placeholder="Entry JSON"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="medit">Save edit</button><button class="btn del" id="mdel">Delete entry</button></div></div>
+  <div class="card"><h3>Research</h3><div id="rlist" class="empty">Empty. Research arrives in a later phase.</div></div>
+</section>
+
+<section id="notes">
+  <h2>Notes</h2>
+  <div class="card"><textarea id="ntext" placeholder="Write a note"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="nsave">Create note</button><button class="btn" id="ncancel" hidden>Cancel edit</button><input id="nsearch" placeholder="Search notes"></div></div>
+  <div class="card" id="nlist"></div>
+</section>
+
+<section id="tasks">
+  <h2>Tasks</h2>
+  <div class="card"><div class="row"><input id="ttext" placeholder="New task"><select id="tpri"><option value="high">High</option><option value="medium" selected>Medium</option><option value="low">Low</option></select><button class="btn pri" id="tadd">Add task</button></div></div>
+  <div class="card" id="tlist"></div>
+</section>
+
+<section id="chat">
+  <h2>Chat</h2>
+  <div class="card"><div id="clog" class="log" style="max-height:50vh"><p class="empty">Ask Jarvis anything: homework, essays, math, explanations.</p></div></div>
+  <div class="card"><textarea id="cin" placeholder="Ask Jarvis"></textarea><div class="row" style="margin-top:10px"><button class="btn pri" id="csend">Send</button><button class="btn" id="cclear">Clear chat</button></div></div>
+</section>
+
+<section id="voice">
+  <h2>Voice console</h2>
+  <div class="card" style="text-align:center"><div class="hud" id="hud2"><i></i><i></i><i></i><b></b></div>
+    <p id="vstate" class="empty">Listening is off.</p>
+    <div class="row" style="justify-content:center;margin-top:12px">
+      <button class="btn" id="vlisten">Start listening</button><button class="btn" id="vptt">Push to talk</button><button class="btn" id="vmute">Mute voice</button></div>
+    <p class="empty" style="margin-top:10px;font-size:14px" id="vsup"></p></div>
+  <div class="card"><h3>Command history</h3><div class="log" id="vlog"></div></div>
+</section>
+
+<section id="settings">
+  <h2>Settings</h2>
+  <div class="card"><h3>Google OAuth client ID</h3>
+    <input id="cid" placeholder="xxxx.apps.googleusercontent.com">
+    <p class="empty" style="margin-top:8px;font-size:15px">Create a Web client in Google Cloud, enable the Drive API, and add this page's origin (for example http://localhost:8000) as an authorized JavaScript origin.</p></div>
+  <div class="card"><h3>Voice</h3>
+    <div class="row"><input id="wake" placeholder="Wake word"><select id="lang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option></select></div>
+    <div class="row" style="margin-top:10px"><select id="vsel"></select><button class="btn" id="vtest">Test voice</button></div></div>
+  <div class="card"><h3>Gemini brain</h3>
+    <input id="gkey" type="password" placeholder="Gemini API key (aistudio.google.com)" autocomplete="off">
+    <input id="gmodel" list="gml" style="margin-top:10px" placeholder="Model name"><datalist id="gml"><option value="gemini-3.5-flash-lite"><option value="gemini-3.7-flash"><option value="gemini-3.6-flash"><option value="gemini-3.1-flash-lite"></datalist>
+    <textarea id="gsys" style="margin-top:10px;min-height:140px" placeholder="System prompt"></textarea>
+    <p class="empty" style="margin-top:8px;font-size:15px">The key stays only in this browser. It is never saved to Drive or GitHub.</p></div>
+  <div class="card"><h3>My apps</h3>
+    <textarea id="gapps" style="min-height:160px" placeholder="name = link, one per line"></textarea>
+    <p class="empty" style="margin-top:8px;font-size:15px">Say "Jarvis, open youtube". Add your own as name = link. Web links open the installed app on Android when the app supports them.</p></div>
+  <button class="btn pri" id="setsave">Save settings</button>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id),SC='https://www.googleapis.com/auth/drive.file',FN='jarvis_data.json';
+let D={notes:[],tasks:[],research:[],settings:{wake:'jarvis',lang:'en-US',voice:''},conversations:[]};
+let token=null,fileId=null,tc=null,editingNote=null,muted=false,listening=false,rec=null,ptt=false,speaking=false,saveT=null;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ---------- navigation ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.s).classList.add('on');if(b.dataset.s==='memory')fillMem()});
+
+/* ---------- Google auth + Drive ---------- */
+const cidKey='mj_client_id';
+function setAuth(on){$('sdot').className='dot'+(on?' ok':'');$('stxt').textContent=on?'Drive connected':'Signed out';$('signin').textContent=on?'Reconnect':'Connect Google Drive';$('mstat').textContent=on?'Connected. File id: '+(fileId||'pending'):'Not connected.'}
+function signIn(){
+  const id=localStorage.getItem(cidKey);
+  if(!id){toast('Add your Google client ID in Settings first');return}
+  if(!window.google){toast('Google sign-in is still loading. Try again.');return}
+  tc=google.accounts.oauth2.initTokenClient({client_id:id,scope:SC,callback:async r=>{if(r.error){toast('Sign-in failed: '+r.error);return}token=r.access_token;setAuth(true);await loadMemory()}});
+  tc.requestAccessToken({prompt:token?'':'consent'});
+}
+async function drive(url,o={}){
+  o.headers=Object.assign({Authorization:'Bearer '+token},o.headers||{});
+  const r=await fetch(url,o);
+  if(r.status===401){token=null;setAuth(false);toast('Session expired. Reconnect Drive.');throw new Error('auth')}
+  if(!r.ok)throw new Error(await r.text());return r}
+async function loadMemory(){
+  if(!token)return toast('Connect Drive first');
+  try{
+    const q=encodeURIComponent(`name='${FN}' and trashed=false`);
+    const l=await(await drive(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&spaces=drive`)).json();
+    if(l.files.length){fileId=l.files[0].id;const d=await(await drive(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`)).json();D=Object.assign(D,d);toast('Memory loaded')}
+    else{const b='jv_boundary';const body=`--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify({name:FN,mimeType:'application/json'})}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${JSON.stringify(D)}\r\n--${b}--`;
+      const c=await(await drive('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body})).json();fileId=c.id;toast('Created '+FN+' in your Drive')}
+    setAuth(true);applySettings();renderAll();
+  }catch(e){if(e.message!=='auth')toast('Could not load memory')}
+}
+async function saveMemory(now){
+  if(!token||!fileId)return;
+  clearTimeout(saveT);
+  const go=async()=>{try{await drive(`https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(D)})}catch(e){if(e.message!=='auth')toast('Save failed')}};
+  if(now)return go();saveT=setTimeout(go,700)}
+function editMemory(col,id,patch){const o=D[col].find(x=>x.id===id);if(!o)return false;Object.assign(o,patch);saveMemory();renderAll();return true}
+function deleteMemory(col,id){const n=D[col].length;D[col]=D[col].filter(x=>x.id!==id);saveMemory();renderAll();return D[col].length<n}
+
+/* ---------- notes ---------- */
+function addNote(t){const n={id:uid(),text:t,created:new Date().toISOString()};D.notes.unshift(n);saveMemory();renderAll();return n}
+function renderNotes(){
+  const q=$('nsearch').value.toLowerCase(),L=D.notes.filter(n=>n.text.toLowerCase().includes(q));
+  $('nlist').innerHTML=L.length?L.map(n=>`<div class="item"><div>${esc(n.text)}</div><button class="btn sm" data-e="${n.id}">Edit</button><button class="btn sm del" data-d="${n.id}">Delete</button></div>`).join(''):`<p class="empty">${q?'No notes match that search.':'No notes yet. Write one above or say "Jarvis, note ...".'}</p>`;
+}
+$('nlist').onclick=e=>{const d=e.target.dataset;if(d.d)deleteMemory('notes',d.d);if(d.e){editingNote=d.e;$('ntext').value=D.notes.find(n=>n.id===d.e).text;$('nsave').textContent='Update note';$('ncancel').hidden=false;$('ntext').focus()}};
+$('nsave').onclick=()=>{const t=$('ntext').value.trim();if(!t)return;editingNote?editMemory('notes',editingNote,{text:t}):addNote(t);resetNote()};
+$('ncancel').onclick=resetNote;$('nsearch').oninput=renderNotes;
+function resetNote(){editingNote=null;$('ntext').value='';$('nsave').textContent='Create note';$('ncancel').hidden=true}
+
+/* ---------- tasks ---------- */
+const rank={high:0,medium:1,low:2};
+function addTask(t,p='medium'){const k={id:uid(),text:t,priority:p,done:false,created:new Date().toISOString()};D.tasks.push(k);saveMemory();renderAll();return k}
+function renderTasks(){
+  const L=[...D.tasks].sort((a,b)=>a.done-b.done||rank[a.priority]-rank[b.priority]);
+  $('tlist').innerHTML=L.length?L.map(t=>`<div class="item ${t.done?'done':''}"><input type="checkbox" style="width:20px;margin-top:4px" data-c="${t.id}" ${t.done?'checked':''} aria-label="Complete task"><div>${esc(t.text)}</div><select class="${t.priority}" style="width:100px" data-p="${t.id}">${['high','medium','low'].map(p=>`<option value="${p}" ${p===t.priority?'selected':''}>${p}</option>`).join('')}</select><button class="btn sm del" data-d="${t.id}">Delete</button></div>`).join(''):'<p class="empty">No tasks yet. Add one above or say "Jarvis, add task ...".</p>';
+}
+$('tlist').onclick=e=>{const d=e.target.dataset;if(d.d)deleteMemory('tasks',d.d);if(d.c)editMemory('tasks',d.c,{done:e.target.checked})};
+$('tlist').onchange=e=>{if(e.target.dataset.p)editMemory('tasks',e.target.dataset.p,{priority:e.target.value})};
+$('tadd').onclick=()=>{const t=$('ttext').value.trim();if(t){addTask(t,$('tpri').value);$('ttext').value=''}};
+$('ttext').onkeydown=e=>{if(e.key==='Enter')$('tadd').click()};
+
+/* ---------- memory view ---------- */
+function fillMem(){const c=$('mcol').value;$('mid').innerHTML=D[c].map(x=>`<option value="${x.id}">${esc((x.text||x.command||x.id).slice(0,40))}</option>`).join('')||'<option value="">(empty)</option>';showEntry()}
+function showEntry(){const o=D[$('mcol').value].find(x=>x.id===$('mid').value);$('mjson').value=o?JSON.stringify(o,null,2):''}
+$('mcol').onchange=fillMem;$('mid').onchange=showEntry;
+$('medit').onclick=()=>{try{const p=JSON.parse($('mjson').value);if(editMemory($('mcol').value,$('mid').value,p)){toast('Entry updated');fillMem()}}catch{toast('That JSON is not valid')}};
+$('mdel').onclick=()=>{if($('mid').value&&deleteMemory($('mcol').value,$('mid').value)){toast('Entry deleted');fillMem()}};
+$('mload').onclick=loadMemory;$('msave').onclick=async()=>{await saveMemory(true);toast('Memory saved')};
+
+/* ---------- speech ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function speak(t){
+  log('jv',t);if(muted||!window.speechSynthesis)return;
+  const u=new SpeechSynthesisUtterance(t);u.lang=D.settings.lang;
+  const v=speechSynthesis.getVoices().find(v=>v.name===D.settings.voice);if(v)u.voice=v;
+  u.onstart=()=>speaking=true;u.onend=u.onerror=()=>speaking=false;
+  speechSynthesis.cancel();speechSynthesis.speak(u)}
+function log(who,t){const p=document.createElement('p');p.innerHTML=`<span class="${who}">${who==='me'?'You':'Jarvis'}:</span> ${esc(t)}`;$('vlog').prepend(p)}
+function live(on){$('hud1').classList.toggle('live',on);$('hud2').classList.toggle('live',on)}
+function startRec(single){
+  if(!SR)return toast('This browser has no speech recognition. Try Chrome or Edge.');
+  if(rec){try{rec.abort()}catch{}}
+  rec=new SR();rec.lang=D.settings.lang;rec.continuous=!single;rec.interimResults=false;
+  rec.onstart=()=>{live(true);$('vstate').textContent=single?'Listening for one command...':`Listening for "${D.settings.wake}"`};
+  rec.onresult=e=>{if(speaking)return;const t=e.results[e.results.length-1][0].transcript.trim();handle(t,single)};
+  rec.onend=()=>{live(false);if(listening&&!single){setTimeout(()=>{try{startRec(false)}catch{}},300)}else $('vstate').textContent=listening?'Listening':'Listening is off.'};
+  rec.onerror=e=>{if(e.error==='not-allowed'){listening=false;$('vlisten').textContent='Start listening';toast('Allow microphone access to use voice')}};
+  rec.start()}
+$('vlisten').onclick=()=>{listening=!listening;$('vlisten').textContent=listening?'Stop listening':'Start listening';$('vlisten').classList.toggle('on',listening);if(listening)startRec(false);else if(rec)rec.abort()};
+$('vptt').onclick=()=>{const was=listening;if(rec)try{rec.abort()}catch{}listening=false;startRec(true);rec.addEventListener('end',()=>{if(was){listening=true;startRec(false)}},{once:true})};
+$('vmute').onclick=()=>{muted=!muted;$('vmute').textContent=muted?'Unmute voice':'Mute voice';$('vmute').classList.toggle('on',muted);if(muted)speechSynthesis.cancel()};
+
+/* ---------- command engine ---------- */
+function find(col,key){key=key.trim().toLowerCase();const n=parseInt(key);if(!isNaN(n)&&n>0&&n<=D[col].length)return col==='tasks'?[...D.tasks].sort((a,b)=>a.done-b.done||rank[a.priority]-rank[b.priority])[n-1]:D[col][n-1];return D[col].find(x=>x.text.toLowerCase().includes(key))}
+function handle(raw,single){
+  const wake=(D.settings.wake||'jarvis').toLowerCase();let t=raw.toLowerCase().replace(/[.,!?]/g,'');
+  const i=t.indexOf(wake);
+  if(!single&&i<0)return;
+  let cmd=(i>=0?t.slice(i+wake.length):t).trim();
+  if(!cmd){speak('Yes?');return}
+  log('me',raw);runCommand(cmd,raw.slice(raw.toLowerCase().indexOf(cmd.slice(0,6))));
+  D.conversations.push({id:uid(),command:raw,time:new Date().toISOString()});if(D.conversations.length>200)D.conversations.shift();saveMemory()}
+function runCommand(c,orig){
+  let m;const keep=(re)=>{const mm=c.match(re);if(!mm)return null;const k=mm[mm.length-1];const p=orig.toLowerCase().indexOf(k.slice(0,12));return p>=0?orig.slice(p).trim():k};
+  if(m=c.match(/^(?:add |save |take |make |create )?(?:a )?note[:,]? ?(?:that )?(.+)/)&&!/^(show|list|read|search|delete)/.test(c)){addNote(keep(/note[:,]? ?(?:that )?(.+)/)||m[1]);return speak('I have saved your note.')}
+  if(/^(show|list|read|open)( my| all)? notes?/.test(c)){const n=D.notes.slice(0,5);document.querySelector('[data-s=notes]').click();return speak(n.length?`You have ${D.notes.length} notes. ${n.map((x,i)=>`${i+1}. ${x.text}`).join('. ')}`:'You have no notes yet.')}
+  if(m=c.match(/^search notes? (?:for )?(.+)/)){const r=D.notes.filter(n=>n.text.toLowerCase().includes(m[1]));$('nsearch').value=m[1];renderNotes();document.querySelector('[data-s=notes]').click();return speak(r.length?`I found ${r.length}. ${r.slice(0,3).map(x=>x.text).join('. ')}`:'No notes match that.')}
+  if(m=c.match(/^(?:delete|remove) note (.+)/)){const n=find('notes',m[1]);if(n){deleteMemory('notes',n.id);return speak('Note deleted.')}return speak('I could not find that note.')}
+  if(m=c.match(/^(?:add|new|create) (?:a )?task[:,]? ?(.+)/)){let p='medium',txt=keep(/task[:,]? ?(.+)/)||m[1];const pm=txt.match(/,? ?(high|medium|low) priority$/i)||txt.match(/^(high|medium|low) priority /i);if(pm){p=pm[1].toLowerCase();txt=txt.replace(pm[0],'').trim()}addTask(txt,p);return speak(`Task added with ${p} priority.`)}
+  if(/^(show|list|read|open)( my)? tasks?/.test(c)){const o=D.tasks.filter(x=>!x.done);document.querySelector('[data-s=tasks]').click();return speak(o.length?`You have ${o.length} open tasks. ${o.slice(0,5).map(x=>`${x.text}, ${x.priority}`).join('. ')}`:'You have no open tasks.')}
+  if(m=c.match(/^(?:complete|finish|finished|done with|mark) (?:task )?(.+?)(?: as done| complete)?$/)){const k=find('tasks',m[1]);if(k){editMemory('tasks',k.id,{done:true});return speak('Task completed.')}return speak('I could not find that task.')}
+  if(m=c.match(/^(?:delete|remove) task (.+)/)){const k=find('tasks',m[1]);if(k){deleteMemory('tasks',k.id);return speak('Task deleted.')}return speak('I could not find that task.')}
+  if(m=c.match(/^(?:set )?priority (?:of )?(?:task )?(.+?) (?:to )?(high|medium|low)$/)){const k=find('tasks',m[1]);if(k){editMemory('tasks',k.id,{priority:m[2]});return speak(`Priority set to ${m[2]}.`)}return speak('I could not find that task.')}
+  if(m=c.match(/^(?:open|launch|start|go to) (.+)/)){const a=m[1].replace(/^(the|my) /,'').replace(/ app$/,'').trim();const map={};(D.settings.apps||DEFAPPS).split('\n').forEach(l=>{const i=l.indexOf('=');if(i>0)map[l.slice(0,i).trim().toLowerCase()]=l.slice(i+1).trim()});const sk=['home','memory','notes','tasks','chat','voice','settings'].find(x=>a.startsWith(x));if(sk){document.querySelector('[data-s='+sk+']').click();return speak('Opening '+sk)}if(map[a]){speak('Opening '+a);setTimeout(()=>{location.href=map[a]},1000);return}return speak('I do not have '+a+' in my app list. Add it in Settings.')}
+  if(/^(stop|quiet|be quiet)/.test(c)){speechSynthesis.cancel();return}
+  askGemini((orig&&orig.length>2)?orig:c,true)}
+
+
+/* ---------- Gemini brain ---------- */
+const GK='mj_gemini_key',GM='mj_gemini_model';
+const SYS0="You are Mars Jarvis, a personal AI assistant on the user's phone. Be warm, calm and direct. For simple questions answer in one to three short sentences because answers may be spoken aloud. For assignments, essays and explanations give a full, well-organised answer in plain text without markdown symbols. If you are unsure, say so and never invent facts. Ask one short question when a request is unclear.";
+function gm(){const v=localStorage.getItem(GM);return(!v||/^gemini-2/.test(v))?'gemini-3.5-flash-lite':v}
+const DEFAPPS=`youtube = https://www.youtube.com
+whatsapp = https://wa.me/
+spotify = https://open.spotify.com
+gmail = https://mail.google.com
+maps = https://maps.google.com
+google = https://www.google.com
+drive = https://drive.google.com
+photos = https://photos.google.com
+calendar = https://calendar.google.com
+instagram = https://www.instagram.com
+tiktok = https://www.tiktok.com
+facebook = https://www.facebook.com
+telegram = https://t.me
+netflix = https://www.netflix.com
+discord = https://discord.com/app
+roblox = https://www.roblox.com
+snapchat = https://www.snapchat.com
+x = https://x.com
+phone = tel:
+messages = sms:`;
+let chatH=[];
+function chatAdd(w,t){const l=$('clog');if(l.querySelector('p.empty'))l.innerHTML='';const d=document.createElement('div');d.className='msg '+w;d.textContent=(w==='u'?'You: ':'Jarvis: ')+t;l.appendChild(d);l.scrollTop=l.scrollHeight;return d}
+async function askGemini(q,fromVoice){
+  const key=localStorage.getItem(GK);
+  if(!key){const m='Add your Gemini key in Settings first.';fromVoice?speak(m):chatAdd('j',m);return}
+  chatAdd('u',q);chatH.push({role:'user',parts:[{text:q}]});
+  const w=chatAdd('j','Thinking...');
+  try{
+    const model=gm();
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:D.settings.sys||SYS0}]},contents:chatH.slice(-20)})});
+    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);
+    const t=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('').trim()||'I got an empty answer. Try rephrasing.';
+    chatH.push({role:'model',parts:[{text:t}]});w.textContent='Jarvis: '+t;$('clog').scrollTop=$('clog').scrollHeight;
+    const last=D.conversations[D.conversations.length-1];
+    if(fromVoice&&last)last.reply=t.slice(0,2000);else{D.conversations.push({id:uid(),command:q,reply:t.slice(0,2000),time:new Date().toISOString()});if(D.conversations.length>200)D.conversations.shift()}
+    saveMemory();
+    if(fromVoice){if(t.length<350)speak(t.replace(/[*#`_>]/g,''));else{speak('That is a long answer. I put it in the Chat section.');document.querySelector('[data-s=chat]').click()}}
+  }catch(e){chatH.pop();w.textContent='Jarvis: Gemini error: '+e.message;if(fromVoice)speak('I could not reach Gemini.')}
+}
+$('csend').onclick=()=>{const q=$('cin').value.trim();if(q){$('cin').value='';askGemini(q,false)}};
+$('cclear').onclick=()=>{chatH=[];$('clog').innerHTML='<p class="empty">Chat cleared.</p>'};
+
+/* ---------- settings + render ---------- */
+function applySettings(){$('wake').value=D.settings.wake;$('lang').value=D.settings.lang;$('gsys').value=D.settings.sys||SYS0;$('gapps').value=D.settings.apps||DEFAPPS}
+function fillVoices(){const v=speechSynthesis.getVoices();$('vsel').innerHTML='<option value="">Default voice</option>'+v.map(x=>`<option ${x.name===D.settings.voice?'selected':''}>${esc(x.name)}</option>`).join('')}
+if(window.speechSynthesis){speechSynthesis.onvoiceschanged=fillVoices;fillVoices()}
+$('setsave').onclick=()=>{const id=$('cid').value.trim();if(id)localStorage.setItem(cidKey,id);D.settings={wake:$('wake').value.trim().toLowerCase()||'jarvis',lang:$('lang').value,voice:$('vsel').value,sys:$('gsys').value.trim()||SYS0,apps:$('gapps').value};const gk=$('gkey').value.trim();if(gk)localStorage.setItem(GK,gk);localStorage.setItem(GM,$('gmodel').value.trim()||'gemini-3.5-flash-lite');saveMemory(true);toast('Settings saved')};
+$('vtest').onclick=()=>{D.settings.voice=$('vsel').value;speak('All systems online.')};
+$('signin').onclick=signIn;
+function renderAll(){$('nN').textContent=D.notes.length;$('nT').textContent=D.tasks.filter(t=>!t.done).length;renderNotes();renderTasks();if($('memory').classList.contains('on'))fillMem()}
+$('cid').value=localStorage.getItem(cidKey)||'';$('gkey').value=localStorage.getItem(GK)||'';$('gmodel').value=gm();
+$('vsup').textContent=SR?'Say "'+D.settings.wake+'" followed by a command.':'Speech recognition needs Chrome, Edge or Safari.';
+applySettings();renderAll();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
