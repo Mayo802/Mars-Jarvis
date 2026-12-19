@@ -48,6 +48,7 @@ textarea{min-height:90px;resize:vertical}
 .tag{font-size:13px;padding:1px 8px;border-radius:20px;border:1px solid}
 .high{color:var(--bad)}.medium{color:var(--ac)}.low{color:var(--cy)}
 .empty{color:var(--mu)}
+.msg{padding:10px 0;border-top:1px solid var(--line);white-space:pre-wrap;word-break:break-word}.msg:first-child{border:0}.msg.u{color:var(--cy)}
 .stat{font-size:40px;font-weight:700;color:var(--cy)}
 .hud{position:relative;width:170px;height:170px;margin:6px auto 14px}
 .hud i{position:absolute;inset:0;border-radius:50%;border:2px solid transparent;border-top-color:var(--ac);border-bottom-color:var(--ac);animation:sp 9s linear infinite}
@@ -70,7 +71,7 @@ textarea{min-height:90px;resize:vertical}
 <body>
 <nav id="nav">
   <div class="logo">MARS JARVIS<small>PHASE 1</small></div>
-  <button data-s="home" class="on">Home</button><button data-s="memory">Memory</button><button data-s="notes">Notes</button><button data-s="tasks">Tasks</button><button data-s="voice">Voice console</button><button data-s="settings">Settings</button>
+  <button data-s="home" class="on">Home</button><button data-s="memory">Memory</button><button data-s="notes">Notes</button><button data-s="tasks">Tasks</button><button data-s="chat">Chat</button><button data-s="voice">Voice console</button><button data-s="settings">Settings</button>
   <div class="sp"></div>
   <div class="empty" style="padding:8px 14px;font-size:14px"><span class="dot" id="sdot"></span><span id="stxt">Signed out</span></div>
 </nav>
@@ -109,6 +110,12 @@ textarea{min-height:90px;resize:vertical}
   <div class="card" id="tlist"></div>
 </section>
 
+<section id="chat">
+  <h2>Chat</h2>
+  <div class="card"><div id="clog" class="log" style="max-height:50vh"><p class="empty">Ask Jarvis anything: homework, essays, math, explanations.</p></div></div>
+  <div class="card"><textarea id="cin" placeholder="Ask Jarvis"></textarea><div class="row" style="margin-top:10px"><button class="btn pri" id="csend">Send</button><button class="btn" id="cclear">Clear chat</button></div></div>
+</section>
+
 <section id="voice">
   <h2>Voice console</h2>
   <div class="card" style="text-align:center"><div class="hud" id="hud2"><i></i><i></i><i></i><b></b></div>
@@ -127,6 +134,11 @@ textarea{min-height:90px;resize:vertical}
   <div class="card"><h3>Voice</h3>
     <div class="row"><input id="wake" placeholder="Wake word"><select id="lang"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option></select></div>
     <div class="row" style="margin-top:10px"><select id="vsel"></select><button class="btn" id="vtest">Test voice</button></div></div>
+  <div class="card"><h3>Gemini brain</h3>
+    <input id="gkey" type="password" placeholder="Gemini API key (aistudio.google.com)" autocomplete="off">
+    <select id="gmodel" style="margin-top:10px"><option>gemini-2.5-flash</option><option>gemini-2.5-flash-lite</option><option>gemini-2.5-pro</option></select>
+    <textarea id="gsys" style="margin-top:10px;min-height:140px" placeholder="System prompt"></textarea>
+    <p class="empty" style="margin-top:8px;font-size:15px">The key stays only in this browser. It is never saved to Drive or GitHub.</p></div>
   <button class="btn pri" id="setsave">Save settings</button>
 </section>
 </main>
@@ -253,17 +265,43 @@ function runCommand(c,orig){
   if(m=c.match(/^(?:delete|remove) task (.+)/)){const k=find('tasks',m[1]);if(k){deleteMemory('tasks',k.id);return speak('Task deleted.')}return speak('I could not find that task.')}
   if(m=c.match(/^(?:set )?priority (?:of )?(?:task )?(.+?) (?:to )?(high|medium|low)$/)){const k=find('tasks',m[1]);if(k){editMemory('tasks',k.id,{priority:m[2]});return speak(`Priority set to ${m[2]}.`)}return speak('I could not find that task.')}
   if(/^(stop|quiet|be quiet)/.test(c)){speechSynthesis.cancel();return}
-  speak('I do not know that command yet. Try a note or task command.')}
+  askGemini((orig&&orig.length>2)?orig:c,true)}
+
+
+/* ---------- Gemini brain ---------- */
+const GK='mj_gemini_key',GM='mj_gemini_model';
+const SYS0="You are Mars Jarvis, a personal AI assistant on the user's phone. Be warm, calm and direct. For simple questions answer in one to three short sentences because answers may be spoken aloud. For assignments, essays and explanations give a full, well-organised answer in plain text without markdown symbols. If you are unsure, say so and never invent facts. Ask one short question when a request is unclear.";
+let chatH=[];
+function chatAdd(w,t){const l=$('clog');if(l.querySelector('p.empty'))l.innerHTML='';const d=document.createElement('div');d.className='msg '+w;d.textContent=(w==='u'?'You: ':'Jarvis: ')+t;l.appendChild(d);l.scrollTop=l.scrollHeight;return d}
+async function askGemini(q,fromVoice){
+  const key=localStorage.getItem(GK);
+  if(!key){const m='Add your Gemini key in Settings first.';fromVoice?speak(m):chatAdd('j',m);return}
+  chatAdd('u',q);chatH.push({role:'user',parts:[{text:q}]});
+  const w=chatAdd('j','Thinking...');
+  try{
+    const model=localStorage.getItem(GM)||'gemini-2.5-flash';
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({systemInstruction:{parts:[{text:D.settings.sys||SYS0}]},contents:chatH.slice(-20)})});
+    const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);
+    const t=((j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]).map(p=>p.text||'').join('').trim()||'I got an empty answer. Try rephrasing.';
+    chatH.push({role:'model',parts:[{text:t}]});w.textContent='Jarvis: '+t;$('clog').scrollTop=$('clog').scrollHeight;
+    const last=D.conversations[D.conversations.length-1];
+    if(fromVoice&&last)last.reply=t.slice(0,2000);else{D.conversations.push({id:uid(),command:q,reply:t.slice(0,2000),time:new Date().toISOString()});if(D.conversations.length>200)D.conversations.shift()}
+    saveMemory();
+    if(fromVoice){if(t.length<350)speak(t.replace(/[*#`_>]/g,''));else{speak('That is a long answer. I put it in the Chat section.');document.querySelector('[data-s=chat]').click()}}
+  }catch(e){chatH.pop();w.textContent='Jarvis: Gemini error: '+e.message;if(fromVoice)speak('I could not reach Gemini.')}
+}
+$('csend').onclick=()=>{const q=$('cin').value.trim();if(q){$('cin').value='';askGemini(q,false)}};
+$('cclear').onclick=()=>{chatH=[];$('clog').innerHTML='<p class="empty">Chat cleared.</p>'};
 
 /* ---------- settings + render ---------- */
-function applySettings(){$('wake').value=D.settings.wake;$('lang').value=D.settings.lang}
+function applySettings(){$('wake').value=D.settings.wake;$('lang').value=D.settings.lang;$('gsys').value=D.settings.sys||SYS0}
 function fillVoices(){const v=speechSynthesis.getVoices();$('vsel').innerHTML='<option value="">Default voice</option>'+v.map(x=>`<option ${x.name===D.settings.voice?'selected':''}>${esc(x.name)}</option>`).join('')}
 if(window.speechSynthesis){speechSynthesis.onvoiceschanged=fillVoices;fillVoices()}
-$('setsave').onclick=()=>{const id=$('cid').value.trim();if(id)localStorage.setItem(cidKey,id);D.settings={wake:$('wake').value.trim().toLowerCase()||'jarvis',lang:$('lang').value,voice:$('vsel').value};saveMemory(true);toast('Settings saved')};
+$('setsave').onclick=()=>{const id=$('cid').value.trim();if(id)localStorage.setItem(cidKey,id);D.settings={wake:$('wake').value.trim().toLowerCase()||'jarvis',lang:$('lang').value,voice:$('vsel').value,sys:$('gsys').value.trim()||SYS0};const gk=$('gkey').value.trim();if(gk)localStorage.setItem(GK,gk);localStorage.setItem(GM,$('gmodel').value);saveMemory(true);toast('Settings saved')};
 $('vtest').onclick=()=>{D.settings.voice=$('vsel').value;speak('All systems online.')};
 $('signin').onclick=signIn;
 function renderAll(){$('nN').textContent=D.notes.length;$('nT').textContent=D.tasks.filter(t=>!t.done).length;renderNotes();renderTasks();if($('memory').classList.contains('on'))fillMem()}
-$('cid').value=localStorage.getItem(cidKey)||'';
+$('cid').value=localStorage.getItem(cidKey)||'';$('gkey').value=localStorage.getItem(GK)||'';$('gmodel').value=localStorage.getItem(GM)||'gemini-2.5-flash';
 $('vsup').textContent=SR?'Say "'+D.settings.wake+'" followed by a command.':'Speech recognition needs Chrome, Edge or Safari.';
 applySettings();renderAll();
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
